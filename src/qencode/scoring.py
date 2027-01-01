@@ -113,6 +113,8 @@ def reference(molecule: str, basis: str = "cc-pvdz",
 def _optimiser_family(optimizer: Optional[str]) -> Optional[str]:
     if not optimizer:
         return None
+    if str(optimizer).lower() == "sanad-v1.3-q":
+        return "hybrid"
     return "gradient-free" if "cobyla" in str(optimizer).lower() else "gradient-based"
 
 
@@ -133,6 +135,8 @@ def _amplifies(optimizer: Optional[str], ansatz: Optional[str]) -> Optional[bool
     if not optimizer:
         return None
     fam = _optimiser_family(optimizer)
+    if fam == "hybrid":
+        return None  # SANAD has no independent cross-machine measurement yet.
     structured = "adapt" in str(ansatz or "").lower()
     return fam == "gradient-free" and not structured
 
