@@ -1012,6 +1012,11 @@ def run_vqe(H_tapered, circuit_fn, n_params, max_iter=500, multistart=3, seed=42
     import pennylane as qml
     from scipy.optimize import minimize
 
+    if optimizer == "sanad":
+        from qencode.optimizers.sanad import run_sanad
+        return run_sanad(H_tapered, circuit_fn, n_params, max_iter, multistart,
+                         seed, backend, e_target, early_stop, checkpoint_path)
+
     wires = sorted(H_tapered.wires)
     dev   = qml.device(backend, wires=wires)
 
@@ -2068,6 +2073,9 @@ def assemble_entry(mol_config, basis, mapping, ansatz_type, ansatz_reps,
                 "optimizer":           vqe_res["optimizer"],
                 "multistart_runs":     vqe_res["multistart_runs"],
                 "computed_utc":        vqe_res["computed_utc"],
+                **({k: vqe_res[k] for k in ("objective_evaluations", "gradient_evaluations",
+                                           "evaluation_unit")}
+                   if vqe_res.get("optimizer") == "SANAD-V1.3-Q" else {}),
             },
             "quality": {
                 "gap_threshold":     0.01,
@@ -2494,10 +2502,10 @@ def main() -> None:
                          "on the pinned stack and 9.273 mHa on a drifted one. "
                          "Development only.")
     ap.add_argument("--optimizer", default="cobyla",
-                    choices=["cobyla", "adam", "bfgs"],
+                    choices=["cobyla", "adam", "bfgs", "sanad"],
                     help="VQE optimizer: cobyla (gradient-free, default), "
                          "adam (PennyLane AdamOptimizer, parameter-shift gradients), "
-                         "bfgs (scipy L-BFGS-B, analytic gradients). "
+                          "bfgs (scipy L-BFGS-B, analytic gradients), sanad (experimental, UCCSD/default.qubit only). "
                          "adam/bfgs are 5-20x faster than cobyla for >40 params.")
     ap.add_argument("--learning-rate", type=float, default=0.05,
                     help="Learning rate for Adam optimizer (default 0.05). "
@@ -2524,6 +2532,8 @@ def main() -> None:
     ap.add_argument("--dry-run",       action="store_true")
     ap.add_argument("--no-colour",     action="store_true")
     args = ap.parse_args()
+    if args.optimizer == "sanad" and (args.ansatz_type != "uccsd" or args.backend != "default.qubit"):
+        ap.error("--optimizer sanad requires --ansatz-type uccsd and --backend default.qubit")
     # Resolve the mapping alias here and nowhere else: every later consumer, the entry
     # id and the recorded provenance included, then sees the canonical name.
     args.mapping = canonical_mapping(args.mapping)
