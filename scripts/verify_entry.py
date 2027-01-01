@@ -383,7 +383,9 @@ def main():
 
         opt_raw = str(rc_v.get("optimizer", "")).lower()
         if ansatz != "adapt":
-            if "bfgs" in opt_raw:
+            if opt_raw == "sanad-v1.3-q":
+                cmd += ["--optimizer", "sanad"]
+            elif "bfgs" in opt_raw:
                 cmd += ["--optimizer", "bfgs"]
             elif "adam" in opt_raw:
                 cmd += ["--optimizer", "adam"]
