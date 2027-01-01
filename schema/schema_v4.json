@@ -74,8 +74,8 @@
         },
         "ansatz_type": {
           "type": "string",
-          "enum": ["hardware_efficient", "uccsd"],
-          "description": "VQE ansatz. 'hardware_efficient' (HEA) = Ry rotations + CNOT entangler, depth scales with qubits. 'uccsd' = unitary coupled cluster singles and doubles."
+          "enum": ["hardware_efficient", "uccsd", "uccsd_tapered"],
+          "description": "VQE ansatz. 'hardware_efficient' (HEA) = Ry rotations + CNOT entangler, depth scales with qubits. 'uccsd' and 'uccsd_tapered' = unitary coupled cluster singles and doubles."
         },
         "ansatz_reps": {
           "type": ["integer", "null"],
@@ -177,8 +177,11 @@
             "best_energy_hartree": { "type": "number",  "description": "Best VQE energy across all multistart runs (Ha)." },
             "optimal_params":      { "type": ["array","null"], "description": "Optimal circuit parameters at best energy." },
             "num_params":          { "type": ["integer","null"] },
-            "nfev":                { "type": ["integer","null"], "description": "Total function evaluations across all multistart runs." },
-            "optimizer":           { "type": ["string","null"],  "const": "COBYLA" },
+            "nfev":                { "type": ["integer","null"], "description": "Total function evaluations across all multistart runs; for SANAD, objective plus simulator-backprop gradient invocations." },
+            "objective_evaluations": { "type": "integer", "minimum": 0 },
+            "gradient_evaluations": { "type": "integer", "minimum": 0 },
+            "evaluation_unit": { "const": "simulator_oracle_invocation" },
+            "optimizer":           { "type": ["string","null"],  "enum": ["COBYLA", "SANAD-V1.3-Q"] },
             "multistart_runs":     { "type": ["integer","null"], "description": "Number of independent VQE runs with random restarts." },
             "computed_utc":        { "type": ["string","null"] }
           }
@@ -244,7 +247,7 @@
     "run_config": {
       "type": "object",
       "properties": {
-        "optimizer":      { "type": "string",           "const": "COBYLA" },
+        "optimizer":      { "type": "string",           "enum": ["COBYLA", "SANAD-V1.3-Q"] },
         "max_iterations": { "type": "integer",           "description": "Max COBYLA iterations per multistart run. Default 500." },
         "multistart":     { "type": "integer",           "description": "Number of independent VQE runs. v4 default: 10 (production), 3-5 (testing)." },
         "seed":           { "type": ["integer","null"],  "description": "Random seed for initial parameter sampling." },
