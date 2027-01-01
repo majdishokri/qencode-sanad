@@ -198,6 +198,8 @@ def _optimiser_family(optimizer):
     optimiser, which is why the string is searched rather than matched.
 
     Necessary for amplification, but NOT sufficient on its own -- see _amplifies()."""
+    if str(optimizer).lower() == "sanad-v1.3-q":
+        return "hybrid"
     return "gradient-free" if "COBYLA" in str(optimizer or "") else "gradient-based"
 
 
@@ -229,6 +231,8 @@ def _amplifies(optimizer, ansatz):
     Clean separation, no overlap. It rests on two ADAPT measurements, so it is what has
     been measured rather than a proven law.
     """
+    if _optimiser_family(optimizer) == "hybrid":
+        return None  # Independent cross-machine response is not established.
     return (_optimiser_family(optimizer) == "gradient-free"
             and str(ansatz or "").lower() != "adapt")
 
